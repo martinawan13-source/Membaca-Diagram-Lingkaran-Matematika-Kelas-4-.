@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Membaca Diagram Lingkaran</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Fredoka', sans-serif; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0); opacity: 0; }
+      70% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    @keyframes starPop {
+      0% { transform: scale(0) rotate(0deg); opacity: 0; }
+      50% { transform: scale(1.3) rotate(180deg); opacity: 1; }
+      100% { transform: scale(1) rotate(360deg); opacity: 1; }
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0.7); }
+      50% { box-shadow: 0 0 0 8px rgba(255,255,255,0); }
+    }
+
+    .fade-up { animation: fadeUp 0.6s ease-out forwards; opacity: 0; }
+    .pop-in { animation: popIn 0.5s ease-out forwards; }
+    .bounce-hover:hover { animation: bounce 0.5s ease; }
+
+    .data-point {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 3px solid white;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: absolute;
+    }
+
+    .data-point:hover {
+      transform: scale(1.4);
+      filter: brightness(1.2);
+      animation: dotPulse 0.6s infinite;
+    }
+
+    .quiz-option {
+      transition: all 0.2s ease;
+    }
+    .quiz-option:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+
+    .correct-answer {
+      animation: popIn 0.4s ease-out;
+      background: linear-gradient(135deg, #10b981, #059669) !important;
+      color: white !important;
+      border-color: #059669 !important;
+    }
+
+    .wrong-answer {
+      animation: popIn 0.4s ease-out;
+      background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+      color: white !important;
+      border-color: #dc2626 !important;
+    }
+
+    .grid-line {
+      stroke-dasharray: 4 4;
+    }
+
+    .star-anim {
+      animation: starPop 0.5s ease-out forwards;
+    }
+
+    .line-path {
+      fill: none;
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    @keyframes lineDraw {
+      from { stroke-dashoffset: 100%; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .line-animate {
+      stroke-dasharray: 100%;
+      animation: lineDraw 1.5s ease-out forwards;
+    }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 30%, #fbcfe8 70%, #e9d5ff 100%);">
+   <!-- Header -->
+   <header class="text-center pt-6 pb-4 px-4">
+    <div class="inline-flex items-center gap-2 mb-2">
+     <span class="text-3xl">🥧</span>
+     <h1 id="mainTitle" class="text-2xl md:text-3xl font-bold" style="color: #7c3aed;">Membaca Diagram Lingkaran</h1><span class="text-3xl">🥧</span>
+    </div>
+    <p id="subtitle" class="text-sm md:text-base font-medium" style="color: #a855f7;">Matematika Kelas 4 SD</p>
+   </header><!-- Main Content -->
+   <main class="max-w-3xl mx-auto px-4 pb-8">
+    <!-- Chart Card -->
+    <div class="rounded-3xl p-5 md:p-8 mb-6 shadow-lg fade-up" style="background: white; animation-delay: 0.1s;">
+     <h2 id="chartTitle" class="text-lg md:text-xl font-bold text-center mb-6" style="color: #1e1b4b;">Jumlah Siswa Setiap Kelas</h2><!-- Pie Chart -->
+     <div class="flex justify-center items-center mb-6" style="height: 350px;">
+      <div style="position: relative; width: 280px; height: 280px;">
+       <svg id="pieChart" viewbox="0 0 200 200" style="width: 100%; height: 100%;"></svg>
+       <div id="pieCenter" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center;">
+        <div style="font-size: 28px; font-weight: bold; color: #7c3aed;" id="centerText">
+         TOTAL
+        </div>
+        <div style="font-size: 24px; font-weight: bold; color: #1e1b4b;">
+         80
+        </div>
+       </div>
+      </div>
+     </div>
+     <div id="pielegend" class="flex flex-col gap-3 mb-6"><!-- Legend will be added here -->
+     </div>
+    </div><!-- Info Tooltip -->
+    <div id="infoBox" class="hidden rounded-2xl p-4 mb-6 text-center shadow-md pop-in" style="background: linear-gradient(135deg, #7c3aed, #a855f7); color: white;">
+     <p id="infoText" class="font-bold text-lg"></p>
+    </div><!-- Data Table -->
+    <div class="rounded-3xl p-5 md:p-6 mb-6 shadow-lg fade-up" style="background: white; animation-delay: 0.3s;">
+     <h2 class="text-lg font-bold mb-4 flex items-center gap-2" style="color: #1e1b4b;"><span>📋</span> Tabel Data</h2>
+     <div class="overflow-x-auto">
+      <table class="w-full text-center rounded-xl overflow-hidden">
+       <thead>
+        <tr style="background: linear-gradient(135deg, #7c3aed, #a855f7);">
+         <th class="py-3 px-4 text-white font-bold text-sm">Kelas</th>
+         <th class="py-3 px-4 text-white font-bold text-sm">Jumlah Siswa</th>
+        </tr>
+       </thead>
+       <tbody>
+        <tr style="background: #fef2f2;">
+         <td class="py-3 px-4 font-semibold" style="color: #ef4444;">🔴 Kelas 1</td>
+         <td class="py-3 px-4 font-bold" style="color: #1e1b4b;">27 siswa</td>
+        </tr>
+        <tr style="background: #eff6ff;">
+         <td class="py-3 px-4 font-semibold" style="color: #3b82f6;">🔵 Kelas 2</td>
+         <td class="py-3 px-4 font-bold" style="color: #1e1b4b;">25 siswa</td>
+        </tr>
+        <tr style="background: #f0fdf4;">
+         <td class="py-3 px-4 font-semibold" style="color: #22c55e;">🟢 Kelas 3</td>
+         <td class="py-3 px-4 font-bold" style="color: #1e1b4b;">28 siswa</td>
+        </tr>
+        <tr style="background: linear-gradient(135deg, #fef3c7, #fde68a);">
+         <td class="py-3 px-4 font-bold" style="color: #1e1b4b;">📊 Total</td>
+         <td class="py-3 px-4 font-bold text-lg" style="color: #7c3aed;">80 siswa</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </div><!-- Quiz Section -->
+    <div class="rounded-3xl p-5 md:p-8 mb-6 shadow-lg fade-up" style="background: white; animation-delay: 0.5s;">
+     <h2 class="text-lg font-bold mb-2 flex items-center gap-2" style="color: #1e1b4b;"><span>🧠</span> Ayo Berlatih!</h2>
+     <p class="text-sm mb-5" style="color: #6b7280;">Jawab pertanyaan berdasarkan diagram di atas</p><!-- Score -->
+     <div id="scoreBoard" class="flex items-center justify-center gap-2 mb-5 p-3 rounded-2xl" style="background: linear-gradient(135deg, #fef3c7, #fde68a);">
+      <span class="text-xl">⭐</span> <span class="font-bold" style="color: #92400e;">Skor: <span id="score">0</span> / <span id="totalQ">10</span></span> <span id="starsContainer"></span>
+     </div>
+     <div id="quizContainer"></div><button id="resetBtn" class="hidden w-full mt-4 py-3 rounded-2xl font-bold text-white text-lg bounce-hover" style="background: linear-gradient(135deg, #7c3aed, #a855f7);" onclick="resetQuiz()"> 🔄 Mulai Lagi </button>
+    </div>
+   </main>
+  </div>
+  <script>
+    // Data
+    const data = [
+      { kelas: 'Kelas 1', siswa: 27, color: '#ef4444', emoji: '🔴' },
+      { kelas: 'Kelas 2', siswa: 25, color: '#3b82f6', emoji: '🔵' },
+      { kelas: 'Kelas 3', siswa: 28, color: '#22c55e', emoji: '🟢' }
+    ];
+
+    const totalSiswa = data.reduce((s, d) => s + d.siswa, 0);
+
+    // Quiz questions
+    const questions = [
+      {
+        q: '📌 Kelas mana yang memiliki siswa paling banyak?',
+        options: ['Kelas 1', 'Kelas 2', 'Kelas 3'],
+        answer: 'Kelas 3'
+      },
+      {
+        q: '📌 Berapa persentase siswa Kelas 1 dari total?',
+        options: ['33.75%', '33%', '35%'],
+        answer: '33.75%'
+      },
+      {
+        q: '📌 Kelas mana yang memiliki siswa paling sedikit?',
+        options: ['Kelas 1', 'Kelas 2', 'Kelas 3'],
+        answer: 'Kelas 2'
+      },
+      {
+        q: '📌 Berapa persentase siswa Kelas 3 dari total?',
+        options: ['30%', '35%', '40%'],
+        answer: '35%'
+      },
+      {
+        q: '📌 Berapa jumlah seluruh siswa dari semua kelas?',
+        options: ['75 siswa', '80 siswa', '82 siswa'],
+        answer: '80 siswa'
+      },
+      {
+        q: '📌 Berapa jumlah siswa Kelas 2?',
+        options: ['25 siswa', '26 siswa', '28 siswa'],
+        answer: '25 siswa'
+      },
+      {
+        q: '📌 Berapa persentase siswa Kelas 2 dari total?',
+        options: ['30%', '31.25%', '32%'],
+        answer: '31.25%'
+      },
+      {
+        q: '📌 Berapa jumlah siswa Kelas 3?',
+        options: ['25 siswa', '27 siswa', '28 siswa'],
+        answer: '28 siswa'
+      },
+      {
+        q: '📌 Mana yang menunjukkan bagian lingkaran terbesar?',
+        options: ['Kelas 1', 'Kelas 2', 'Kelas 3'],
+        answer: 'Kelas 3'
+      },
+      {
+        q: '📌 Jika Kelas 1 menambah 3 siswa baru, berapa totalnya?',
+        options: ['82 siswa', '83 siswa', '84 siswa'],
+        answer: '83 siswa'
+      }
+    ];
+
+    let score = 0;
+    let answered = 0;
+
+    function createPieChart() {
+      const svg = document.getElementById('pieChart');
+      svg.innerHTML = '';
+      
+      const radius = 80;
+      const centerX = 100;
+      const centerY = 100;
+
+      let currentAngle = -90;
+
+      data.forEach((d, i) => {
+        const percentage = (d.siswa / totalSiswa) * 100;
+        const sliceAngle = (percentage / 100) * 360;
+        
+        const startAngle = currentAngle;
+        const endAngle = currentAngle + sliceAngle;
+        
+        const startRad = (startAngle * Math.PI) / 180;
+        const endRad = (endAngle * Math.PI) / 180;
+        
+        const x1 = centerX + radius * Math.cos(startRad);
+        const y1 = centerY + radius * Math.sin(startRad);
+        const x2 = centerX + radius * Math.cos(endRad);
+        const y2 = centerY + radius * Math.sin(endRad);
+        
+        const largeArc = sliceAngle > 180 ? 1 : 0;
+        
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const pathData = `M ${centerX} ${centerY} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+        
+        path.setAttribute('d', pathData);
+        path.setAttribute('fill', d.color);
+        path.setAttribute('stroke', 'white');
+        path.setAttribute('stroke-width', '3');
+        path.style.cursor = 'pointer';
+        path.style.transition = 'all 0.3s ease';
+        path.style.filter = 'drop-shadow(0 2px 8px rgba(0,0,0,0.1))';
+        
+        path.addEventListener('mouseenter', () => {
+          path.style.filter = 'drop-shadow(0 4px 12px rgba(0,0,0,0.2)) brightness(1.1)';
+          path.style.transform = 'scale(1.05)';
+          showPieInfo(d.kelas, d.siswa, percentage.toFixed(2));
+        });
+        
+        path.addEventListener('mouseleave', () => {
+          path.style.filter = 'drop-shadow(0 2px 8px rgba(0,0,0,0.1))';
+          path.style.transform = 'scale(1)';
+        });
+        
+        path.setAttribute('role', 'img');
+        path.setAttribute('aria-label', `${d.kelas}: ${d.siswa} siswa (${percentage.toFixed(2)}%)`);
+        svg.appendChild(path);
+        
+        // Add animation
+        path.style.animation = `popIn 0.5s ease-out backwards`;
+        path.style.animationDelay = `${i * 0.2}s`;
+        
+        currentAngle = endAngle;
+      });
+    }
+
+    function createLegend() {
+      const legendDiv = document.getElementById('pielegend');
+      legendDiv.innerHTML = '';
+      
+      data.forEach(d => {
+        const percentage = ((d.siswa / totalSiswa) * 100).toFixed(2);
+        const item = document.createElement('div');
+        item.className = 'flex items-center justify-between p-3 rounded-xl cursor-pointer fade-up';
+        item.style.background = '#f8fafc';
+        item.style.border = `2px solid ${d.color}`;
+        item.style.transition = 'all 0.3s ease';
+        
+        item.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div style="width: 16px; height: 16px; background: ${d.color}; border-radius: 3px;"></div>
+            <span style="font-weight: bold; color: #1e1b4b;">${d.kelas}</span>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-weight: bold; color: #1e1b4b;">${d.siswa} siswa</div>
+            <div style="font-size: 12px; color: #6b7280;">${percentage}%</div>
+          </div>
+        `;
+        
+        item.addEventListener('mouseenter', () => {
+          item.style.transform = 'translateY(-3px)';
+          item.style.boxShadow = '0 8px 16px rgba(0,0,0,0.1)';
+        });
+        
+        item.addEventListener('mouseleave', () => {
+          item.style.transform = 'translateY(0)';
+          item.style.boxShadow = 'none';
+        });
+        
+        legendDiv.appendChild(item);
+      });
+    }
+
+    function showPieInfo(kelas, jumlah, percentage) {
+      const box = document.getElementById('infoBox');
+      const text = document.getElementById('infoText');
+      text.textContent = `${kelas}: ${jumlah} siswa (${percentage}% dari total)`;
+      box.classList.remove('hidden');
+      box.style.animation = 'none';
+      box.offsetHeight;
+      box.style.animation = 'popIn 0.5s ease-out forwards';
+    }
+
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      container.innerHTML = '';
+      questions.forEach((q, i) => {
+        const div = document.createElement('div');
+        div.className = 'mb-5 p-4 rounded-2xl';
+        div.style.background = '#f8fafc';
+        div.style.border = '2px solid #e2e8f0';
+        div.id = `question-${i}`;
+
+        let optionsHTML = q.options.map((opt, oi) => `
+          <button class="quiz-option w-full text-left py-3 px-4 rounded-xl font-semibold text-sm"
+                  style="background: white; border: 2px solid #e2e8f0; color: #1e1b4b;"
+                  onclick="checkAnswer(${i}, ${oi})"
+                  id="opt-${i}-${oi}">
+            ${String.fromCharCode(65 + oi)}. ${opt}
+          </button>
+        `).join('');
+
+        div.innerHTML = `
+          <p class="font-bold mb-3 text-sm md:text-base" style="color: #1e1b4b;">${i + 1}. ${q.q}</p>
+          <div class="flex flex-col gap-2">${optionsHTML}</div>
+          <div id="feedback-${i}" class="mt-2 text-sm font-bold hidden"></div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function checkAnswer(qi, oi) {
+      const q = questions[qi];
+      const selected = q.options[oi];
+      const isCorrect = selected === q.answer;
+      const qDiv = document.getElementById(`question-${qi}`);
+
+      q.options.forEach((_, j) => {
+        const btn = document.getElementById(`opt-${qi}-${j}`);
+        btn.disabled = true;
+        btn.style.cursor = 'default';
+        if (q.options[j] === q.answer) {
+          btn.classList.add('correct-answer');
+        } else if (j === oi && !isCorrect) {
+          btn.classList.add('wrong-answer');
+        }
+      });
+
+      const feedback = document.getElementById(`feedback-${qi}`);
+      feedback.classList.remove('hidden');
+
+      if (isCorrect) {
+        score++;
+        feedback.textContent = '✅ Hebat! Jawaban kamu benar!';
+        feedback.style.color = '#059669';
+      } else {
+        feedback.textContent = `❌ Jawaban yang benar adalah: ${q.answer}`;
+        feedback.style.color = '#dc2626';
+      }
+
+      answered++;
+      document.getElementById('score').textContent = score;
+
+      if (answered === questions.length) {
+        document.getElementById('resetBtn').classList.remove('hidden');
+        const starsDiv = document.getElementById('starsContainer');
+        starsDiv.innerHTML = '';
+        for (let s = 0; s < score; s++) {
+          const star = document.createElement('span');
+          star.textContent = '⭐';
+          star.className = 'star-anim inline-block';
+          star.style.animationDelay = `${s * 0.2}s`;
+          starsDiv.appendChild(star);
+        }
+      }
+    }
+
+    function resetQuiz() {
+      score = 0;
+      answered = 0;
+      document.getElementById('score').textContent = '0';
+      document.getElementById('starsContainer').innerHTML = '';
+      document.getElementById('resetBtn').classList.add('hidden');
+      renderQuiz();
+    }
+
+    // Element SDK
+    const defaultConfig = {
+      app_title: 'Jumlah Siswa Setiap Kelas',
+      background_color: '#fef3c7',
+      surface_color: '#ffffff',
+      text_color: '#1e1b4b',
+      primary_action: '#7c3aed',
+      secondary_action: '#a855f7',
+      font_family: 'Fredoka',
+      font_size: 16
+    };
+
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => {
+        const bg = config.background_color || defaultConfig.background_color;
+        const surface = config.surface_color || defaultConfig.surface_color;
+        const text = config.text_color || defaultConfig.text_color;
+        const primary = config.primary_action || defaultConfig.primary_action;
+        const secondary = config.secondary_action || defaultConfig.secondary_action;
+        const font = config.font_family || defaultConfig.font_family;
+        const size = config.font_size || defaultConfig.font_size;
+        const title = config.app_title || defaultConfig.app_title;
+
+        const app = document.getElementById('app');
+        app.style.background = `linear-gradient(135deg, ${bg} 0%, ${bg} 30%, #fbcfe8 70%, #e9d5ff 100%)`;
+
+        document.getElementById('mainTitle').style.color = primary;
+        document.getElementById('subtitle').style.color = secondary;
+        document.getElementById('chartTitle').textContent = title;
+        document.getElementById('chartTitle').style.color = text;
+
+        document.querySelectorAll('h1').forEach(el => {
+          el.style.fontFamily = `${font}, sans-serif`;
+          el.style.fontSize = `${size * 2}px`;
+        });
+        document.querySelectorAll('h2, p, span, td, th, button').forEach(el => {
+          el.style.fontFamily = `${font}, sans-serif`;
+        });
+      },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+          { get: () => config.primary_action || defaultConfig.primary_action, set: (v) => { config.primary_action = v; window.elementSdk.setConfig({ primary_action: v }); } },
+          { get: () => config.secondary_action || defaultConfig.secondary_action, set: (v) => { config.secondary_action = v; window.elementSdk.setConfig({ secondary_action: v }); } }
+        ],
+        borderables: [],
+        fontEditable: { get: () => config.font_family || defaultConfig.font_family, set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+        fontSizeable: { get: () => config.font_size || defaultConfig.font_size, set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['app_title', config.app_title || defaultConfig.app_title]
+      ])
+    });
+
+    // Init
+    createPieChart();
+    createLegend();
+    renderQuiz();
+    lucide.createIcons();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ec74baa07d63541',t:'MTc3NjIxNzc4Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
